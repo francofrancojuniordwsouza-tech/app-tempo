@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Tempo - Registro de Ponto</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="main.js"></script>
+</head>
+<body>
+
+    <!-- TELA 1: LOGIN -->
+    <div id="tela-auth" class="card">
+        <h2>🔐 Login</h2>
+        <input type="email" id="email" placeholder="Seu E-mail"><br>
+        <input type="password" id="senha" placeholder="Sua Senha"><br>
+        <button class="btn-blue" onclick="login()">Entrar</button>
+        <button class="btn-green" onclick="cadastrar()">Criar Nova Conta</button>
+    </div>
+
+    <!-- TELA 2: DASHBOARD -->
+    <div id="tela-dashboard" class="escondido">
+        <div class="card">
+            <div style="display:flex; justify-content: space-between; align-items: center;">
+                <h2 id="boas-vindas">👋 Olá!</h2>
+                <button class="btn-red" style="padding:5px 10px;" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <!-- FORMULÁRIO DE REGISTRO DIÁRIO (INSERT / UPDATE) -->
+        <div class="card" id="card-formulario">
+            <div style="display:flex; justify-content: space-between; align-items: center;">
+                <h3 id="titulo-formulario">📝 Registrar / Editar Dia</h3>
+                <div>
+                    <button class="btn-blue btn-pequeno" onclick="limparFormulario()" style="margin-right:5px;">➕ Novo</button>
+                    <button class="btn-blue btn-pequeno" onclick="definirAgora()">🔄 Hoje</button>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="campo-full">
+                    <label>📅 Data:</label>
+                    <input type="date" id="input-data" class="input-data">
+                </div>
+
+                <div class="campo">
+                    <label>🚪 Entrada:</label>
+                    <input type="time" id="input-entrada" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>☕ Saída Café:</label>
+                    <input type="time" id="input-saida-cafe" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>☕ Volta Café:</label>
+                    <input type="time" id="input-volta-cafe" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>🍽️ Saída Almoço:</label>
+                    <input type="time" id="input-saida-almoco" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>🍽️ Volta Almoço:</label>
+                    <input type="time" id="input-volta-almoco" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>🏁 Saída Tarde:</label>
+                    <input type="time" id="input-saida-tarde" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>⭐ H.E. Início:</label>
+                    <input type="time" id="input-he-inicio" class="input-hora" step="60">
+                </div>
+                <div class="campo">
+                    <label>⭐ H.E. Fim:</label>
+                    <input type="time" id="input-he-fim" class="input-hora" step="60">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-green" onclick="salvarRegistro()" id="btn-salvar">💾 Salvar Registro</button>
+                <button class="btn-red escondido" onclick="deletarRegistro()" id="btn-deletar">🗑️ Deletar</button>
+                <input type="hidden" id="editando-id" value="">
+            </div>
+        </div>
+
+        <!-- SOMATÓRIO 30 DIAS -->
+        <div class="card">
+            <h3>📊 Somatório dos Últimos 30 Dias</h3>
+            <div id="somatorio-30-dias-content">
+                <p>Carregando...</p>
+            </div>
+        </div>
+
+        <!-- BANCO DE HORAS -->
+        <div class="card">
+            <h3>🏦 Banco de Horas</h3>
+            <div id="banco-horas-content">
+                <p>Carregando...</p>
+            </div>
+        </div>
+
+        <!-- GRÁFICO -->
+        <div class="card">
+            <h3>📈 Gráfico de Horas por Dia</h3>
+            <canvas id="graficoHoras"></canvas>
+        </div>
+
+        <!-- ===== FOLHA DE PAGAMENTO ===== -->
+        <div class="card">
+            <div style="display:flex; justify-content: space-between; align-items: center;">
+                <h3>💰 Folha de Pagamento</h3>
+                <button class="btn-purple btn-pequeno" onclick="abrirModalSalario()">⚙️ Configurar Salário</button>
+            </div>
+
+            <!-- Configurar Salário -->
+            <div id="config-salario" class="config-salario escondido">
+                <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="campo">
+                        <label>💰 Salário Mensal (R$):</label>
+                        <input type="number" id="input-salario" class="input-data" step="0.01" min="0" placeholder="Ex: 2500.00">
+                    </div>
+                    <div class="campo">
+                        <label>👔 Cargo:</label>
+                        <input type="text" id="input-cargo" class="input-data" placeholder="Ex: Desenvolvedor">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn-green" onclick="salvarSalario()">💾 Salvar</button>
+                    <button class="btn-red btn-pequeno" onclick="fecharModalSalario()">Cancelar</button>
+                </div>
+            </div>
+
+            <!-- Informações do Salário Atual -->
+            <div id="info-salario" class="info-salario">
+                <p>Carregando dados salariais...</p>
+            </div>
+
+            <!-- Gerar Folha -->
+            <div class="folha-gerar" style="margin: 15px 0;">
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <label style="font-weight:600;">📅 Competência:</label>
+                    <input type="month" id="input-competencia" class="input-data" style="width:auto; flex:1; min-width:180px;">
+                    <button class="btn-green" onclick="gerarFolha()">📄 Gerar Folha</button>
+                </div>
+            </div>
+
+            <!-- Histórico de Folhas -->
+            <div id="historico-folhas">
+                <h4 style="margin-top:15px;">📋 Histórico de Folhas Geradas</h4>
+                <div class="overflow-x-auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ações</th>
+                                <th>Competência</th>
+                                <th>Horas Normais</th>
+                                <th>Horas Extras</th>
+                                <th>Salário Bruto</th>
+                                <th>INSS</th>
+                                <th>IRRF</th>
+                                <th>Salário Líquido</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-folhas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DETALHE FOLHA -->
+        <div id="modal-detalhe-folha" class="modal-overlay escondido">
+            <div class="modal-content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>📄 Detalhe da Folha</h3>
+                    <button class="btn-red btn-pequeno" onclick="fecharModalDetalhe()">✕ Fechar</button>
+                </div>
+                <div id="detalhe-folha-content"></div>
+            </div>
+        </div>
+
+        <!-- TABELA DE REGISTROS -->
+        <div class="card">
+            <h3>📋 Histórico Completo</h3>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ações</th>
+                            <th>Dia</th>
+                            <th>Data</th>
+                            <th>Mês</th>
+                            <th>Entrada</th>
+                            <th>Saída Café</th>
+                            <th>Volta Café</th>
+                            <th>Saída Almoço</th>
+                            <th>Volta Almoço</th>
+                            <th>Saída Tarde</th>
+                            <th>H.E. Início</th>
+                            <th>H.E. Fim</th>
+                            <th>Total</th>
+                            <th>Hora Extra</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-dados"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+
